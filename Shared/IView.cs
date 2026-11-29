@@ -40,7 +40,7 @@ namespace Shared
 
         /// <summary>
         /// Событие: нажата кнопка "Топ дорогих" (передает количество)
-        /// </summary>
+        /// </sum0mary>
         event Action<int> TopExpensiveClicked;
 
         /// <summary>

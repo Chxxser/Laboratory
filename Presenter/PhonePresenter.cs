@@ -4,24 +4,16 @@ using Shared;
 using Logic;
 using WinForms;
 using Model;
-using ConsoleApp;
 
 namespace Presenter
 {
     /// <summary>
-    /// Презентер, связывающий view и model
+    /// Презентер, связывающий View и Model (бизнес-логику)
     /// </summary>
     public class PhonePresenter
     {
-        /// <summary>
-        /// Ссылка на представление (интерфейс IView)
-        /// </summary>
-        public readonly IView _view;
-
-        /// <summary>
-        /// Ссылка на бизнес-логику (интерфейс ILogic)
-        /// </summary>
-        public readonly ILogic _logic;
+        private readonly IView _view;
+        private readonly ILogic _logic;
 
         /// <summary>
         /// Конструктор презентера
@@ -34,65 +26,50 @@ namespace Presenter
             _logic = logic;
             _view.AddPhoneClicked += OnAddPhone;
             _view.DeletePhoneClicked += OnDeletePhone;
+            _view.RefreshClicked += OnRefresh;
             _view.FindPhoneClicked += OnFindPhone;
-            _view.RefreshClicked += () => _logic.AllPhone();
             _view.EditPhoneClicked += OnEditPhone;
             _view.GroupMemoryClicked += OnGroupMemory;
             _view.TopExpensiveClicked += OnTopExpensive;
-            _view.AddPhoneRequested += OnAddPhoneData;
-            _view.EditPhoneRequested += OnEditPhoneData;
             _logic.DataChanged += OnRefresh;
         }
 
         /// <summary>
-        /// Обработчик добавления телефона (вызывается при нажатии кнопки)
+        /// Обработчик добавления телефона
         /// </summary>
-        public void OnAddPhone()
+        private void OnAddPhone()
         {
-            if (_view is MainForm)
+            var form = new AddEditForm();
+            if (form.ShowDialog() == System.Windows.Forms.DialogResult.OK)
             {
-                var form = new AddEditForm();
-                if (form.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-                {
-                    _logic.AddPhone(form.Brand, form.Model, form.Year, form.PhoneColor, form.Price, form.Memory, form.Availability);
-                    _view.ShowMessage("Телефон добавлен!");
-                }
+                _logic.AddPhone(form.Brand, form.Model, form.Year, form.PhoneColor, form.Price, form.Memory, form.Availability);
+                _view.ShowMessage("Телефон добавлен!");
+                OnRefresh();
             }
-            else if (_view is ConsoleView consoleView)
-            {
-                consoleView.RequestAddPhone();
-            }
-        }
-
-        /// <summary>
-        /// Обработчик данных добавления телефона (приходит из консоли)
-        /// </summary>
-        public void OnAddPhoneData(PhoneDto dto)
-        {
-            _logic.AddPhone(dto.Brand, dto.Model, dto.Year, dto.Color, dto.Price, dto.Memory, dto.Availability);
-            _view.ShowMessage("Телефон добавлен!");
         }
 
         /// <summary>
         /// Обработчик удаления телефона
         /// </summary>
         /// <param name="id">ID телефона</param>
-        public void OnDeletePhone(int id)
+        private void OnDeletePhone(int id)
         {
             _logic.DeletePhone(id);
             _view.ShowMessage("Телефон удален!");
+            OnRefresh();
         }
 
         /// <summary>
         /// Обработчик обновления списка (перерисовка)
         /// </summary>
-        public void OnRefresh(List<Phone> phones)
+        private void OnRefresh()
         {
+            var phones = _logic.AllPhone();
             var dtos = phones.Select(p => new PhoneDto()
             {
                 Id = p.Id,
                 Brand = p.Brand,
-                Model = p.Model,
+                Model = p.Model,0
                 Year = p.Year,
                 Color = p.Color,
                 Memory = p.Memory,
@@ -106,7 +83,7 @@ namespace Presenter
         /// Обработчик поиска по ID
         /// </summary>
         /// <param name="id">ID телефона</param>
-        public void OnFindPhone(int id)
+        private void OnFindPhone(int id)
         {
             var phone = _logic.PhoneId(id);
             if (phone != null) _view.ShowMessage(phone.ToString());
@@ -114,10 +91,10 @@ namespace Presenter
         }
 
         /// <summary>
-        /// Обработчик редактирования телефона (вызывается при нажатии кнопки)
+        /// Обработчик редактирования телефона
         /// </summary>
         /// <param name="id">ID телефона</param>
-        public void OnEditPhone(int id)
+        private void OnEditPhone(int id)
         {
             var phone = _logic.PhoneId(id);
             if (phone == null) { _view.ShowMessage("Телефон не найден!"); return; }
@@ -133,35 +110,19 @@ namespace Presenter
                 Price = phone.Price,
                 Availability = phone.Availability
             };
-
-            if (_view is MainForm)
+            var form = new AddEditForm(dto);
+            if (form.ShowDialog() == System.Windows.Forms.DialogResult.OK)
             {
-                var form = new AddEditForm(dto);
-                if (form.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-                {
-                    _logic.UpdatePhone(id, form.Brand, form.Model, form.Year, form.PhoneColor, form.Price, form.Memory, form.Availability);
-                    _view.ShowMessage("Телефон обновлён!");
-                }
+                _logic.UpdatePhone(id, form.Brand, form.Model, form.Year, form.PhoneColor, form.Price, form.Memory, form.Availability);
+                _view.ShowMessage("Телефон обновлён!");
+                OnRefresh();
             }
-            else if (_view is ConsoleView consoleView)
-            {
-                consoleView.RequestEditPhone(dto);
-            }
-        }
-
-        /// <summary>
-        /// Обработчик данных редактирования телефона (приходит из консоли)
-        /// </summary>
-        public void OnEditPhoneData(PhoneDto dto)
-        {
-            _logic.UpdatePhone(dto.Id, dto.Brand, dto.Model, dto.Year, dto.Color, dto.Price, dto.Memory, dto.Availability);
-            _view.ShowMessage("Телефон обновлён!");
         }
 
         /// <summary>
         /// Обработчик группировки по памяти
         /// </summary>
-        public void OnGroupMemory()
+        private void OnGroupMemory()
         {
             var groups = _logic.GroupMemory();
             string message = "Группировка по памяти:\n";
@@ -177,7 +138,7 @@ namespace Presenter
         /// Обработчик топ-N самых дорогих
         /// </summary>
         /// <param name="count">Количество телефонов</param>
-        public void OnTopExpensive(int count)
+        private void OnTopExpensive(int count)
         {
             var top = _logic.ExpensivePhones(count);
             string message = $"Топ-{count} дорогих:\n";
