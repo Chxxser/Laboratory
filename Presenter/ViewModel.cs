@@ -1,29 +1,38 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using System.Collections.Generic;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 
 namespace Presenter
 {
     /// <summary>
-    /// Базовый класс для всех ViewModel
+    /// Базовый ViewModel. Реализует INotifyPropertyChanged.
     /// </summary>
     public abstract class ViewModel : INotifyPropertyChanged
     {
-        public event PropertyChangedEventHandler? PropertyChanged;
-        protected void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+        /// <summary>
+        /// Событие, возникающее при изменении значения любого свойства ViewModel
+        /// </summary>
+        public event PropertyChangedEventHandler PropertyChanged;
+        /// <summary>
+        /// Вызывает событие PropertyChangedEventArgs для указанного свойства
+        /// </summary>
+        /// <param name="propertyName">Название изменившегося свойства</param>
+        protected void OnPropertyChanged([CallerMemberName] string propertyName = "")
         {
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
         }
-        protected bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+        /// <summary>
+        /// Присваивает значение полю и вызывает PropertyChanged, если значение изменилось
+        /// </summary>
+        /// <typeparam name="T">Тип значения свойства</typeparam>
+        /// <param name="field">Поле, хранящее значение свойства</param>
+        /// <param name="value">Новое значение</param>
+        /// <param name="propertyName">Название свойства</param>
+        protected void SetProperty<T>(ref T field, T value, [CallerMemberName] string propertyName = "")
         {
-            if (Equals(field, value)) return false;
+            if (EqualityComparer<T>.Default.Equals(field, value)) return;
             field = value;
             OnPropertyChanged(propertyName);
-            return true;
         }
     }
 }
