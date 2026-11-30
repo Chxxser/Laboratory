@@ -31,7 +31,7 @@ namespace Presenter
             _view.EditPhoneClicked += OnEditPhone;
             _view.GroupMemoryClicked += OnGroupMemory;
             _view.TopExpensiveClicked += OnTopExpensive;
-            _logic.DataChanged += OnRefresh;
+            _logic.DataChanged += OnDataChanged;
         }
 
         /// <summary>
@@ -69,13 +69,33 @@ namespace Presenter
             {
                 Id = p.Id,
                 Brand = p.Brand,
-                Model = p.Model,0
+                Model = p.Model,
                 Year = p.Year,
                 Color = p.Color,
                 Memory = p.Memory,
                 Price = p.Price,
                 Availability = p.Availability
             }).ToList();
+            _view.ShowPhones(dtos);
+        }
+
+        /// <summary>
+        /// Обработчик изменения данных в бизнес-логике.
+        /// </summary>
+        private void OnDataChanged(List<Phone> phones)
+        {
+            var dtos = phones.Select(p => new PhoneDto()
+            {
+                Id = p.Id,
+                Brand = p.Brand,
+                Model = p.Model,
+                Year = p.Year,
+                Color = p.Color,
+                Memory = p.Memory,
+                Price = p.Price,
+                Availability = p.Availability
+            }).ToList();
+
             _view.ShowPhones(dtos);
         }
 

@@ -5,10 +5,11 @@ using System.Text;
 using System.Threading.Tasks;
 
 
+
 namespace WPF
 {
     /// <summary>
-    /// Менеджер View для ViewModel First.
+    /// Менеджер представлений для ViewModelFirst.
     /// </summary>
     public class ViewManager
     {
@@ -21,3 +22,4 @@ namespace WPF
         }
     }
 }
+

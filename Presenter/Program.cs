@@ -4,7 +4,7 @@ using Logic;
 using Ninject;
 using WinForms;
 using ConsoleApp;
-using Presenter.ViewModels;
+
 
 namespace Presenter
 {
