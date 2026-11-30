@@ -272,7 +272,10 @@ namespace WinForms
         /// </summary>
         /// <param name="sender">Кнопка вызов события</param>
         /// <param name="e">Параметры события</param>
-        private void BtnAdd_Click(object sender, EventArgs e) => AddPhoneClicked?.Invoke();
+        private void BtnAdd_Click(object sender, EventArgs e)
+        {
+            AddPhoneClicked?.Invoke();
+        }
 
         /// <summary>
         /// Обработчик нажатия кнопки "Удалить"
@@ -281,9 +284,21 @@ namespace WinForms
         /// <param name="e">Параметры события</param>
         private void BtnDelete_Click(object sender, EventArgs e)
         {
-            if (gridPhones.SelectedRows.Count > 0)
+            if (gridPhones.SelectedRows.Count == 0)
             {
-                int id = Convert.ToInt32(gridPhones.SelectedRows[0].Cells["Id"].Value);
+                ShowMessage("Сначала выберите телефон.");
+                return;
+            }
+
+            int id = Convert.ToInt32(
+                gridPhones.SelectedRows[0].Cells["Id"].Value);
+
+            if (MessageBox.Show(
+                "Вы действительно хотите удалить телефон?",
+                "Подтверждение удаления",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question) == DialogResult.Yes)
+            {
                 DeletePhoneClicked?.Invoke(id);
             }
         }
@@ -306,11 +321,16 @@ namespace WinForms
         /// <param name="e">Параметры события</param>
         private void BtnEdit_Click(object sender, EventArgs e)
         {
-            if (gridPhones.SelectedRows.Count > 0)
+            if (gridPhones.SelectedRows.Count == 0)
             {
-                int id = Convert.ToInt32(gridPhones.SelectedRows[0].Cells["Id"].Value);
-                EditPhoneClicked?.Invoke(id);
+                ShowMessage("Сначала выберите телефон.");
+                return;
             }
+
+            int id = Convert.ToInt32(
+                gridPhones.SelectedRows[0].Cells["Id"].Value);
+
+            EditPhoneClicked?.Invoke(id);
         }
 
         /// <summary>
@@ -355,5 +375,55 @@ namespace WinForms
                 lblCount.Text = "";
             }
         }
+
+        public void RequestAddPhone()
+        {
+            using (var form = new AddEditForm())
+            {
+                if (form.ShowDialog() != DialogResult.OK)
+                    return;
+
+                var phone = new PhoneDto
+                {
+                    Brand = form.Brand,
+                    Model = form.Model,
+                    Year = form.Year,
+                    Color = form.PhoneColor,
+                    Price = form.Price,
+                    Memory = form.Memory,
+                    Availability = form.Availability
+                };
+
+                AddPhoneRequested?.Invoke(phone);
+            }
+        }
+
+        public void RequestEditPhone(PhoneDto phone)
+        {
+            if (phone == null)
+                return;
+
+            using (var form = new AddEditForm(phone))
+            {
+                if (form.ShowDialog() != DialogResult.OK)
+                    return;
+
+                var editedPhone = new PhoneDto
+                {
+                    Id = phone.Id,
+                    Brand = form.Brand,
+                    Model = form.Model,
+                    Year = form.Year,
+                    Color = form.PhoneColor,
+                    Price = form.Price,
+                    Memory = form.Memory,
+                    Availability = form.Availability
+                };
+
+                EditPhoneRequested?.Invoke(editedPhone);
+            }
+        }
+
+
     }
 }

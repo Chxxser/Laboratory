@@ -1,125 +1,45 @@
-﻿using System;
+﻿
+using System;
 using System.Linq;
 using Shared;
 using Logic;
-using WinForms;
 using Model;
 
 namespace Presenter
 {
     /// <summary>
-    /// Презентер, связывающий View и Model (бизнес-логику)
+    /// Единственный MVP-презентер для Console и WinForms.
     /// </summary>
     public class PhonePresenter
     {
         private readonly IView _view;
         private readonly ILogic _logic;
 
-        /// <summary>
-        /// Конструктор презентера
-        /// </summary>
-        /// <param name="view">Представление (интерфейс)</param>
-        /// <param name="logic">Бизнес-логика</param>
         public PhonePresenter(IView view, ILogic logic)
         {
-            _view = view;
-            _logic = logic;
+            _view = view ?? throw new ArgumentNullException(nameof(view));
+            _logic = logic ?? throw new ArgumentNullException(nameof(logic));
+
             _view.AddPhoneClicked += OnAddPhone;
+            _view.AddPhoneRequested += OnAddPhoneRequested;
+
             _view.DeletePhoneClicked += OnDeletePhone;
             _view.RefreshClicked += OnRefresh;
             _view.FindPhoneClicked += OnFindPhone;
+
             _view.EditPhoneClicked += OnEditPhone;
+            _view.EditPhoneRequested += OnEditPhoneRequested;
+
             _view.GroupMemoryClicked += OnGroupMemory;
             _view.TopExpensiveClicked += OnTopExpensive;
-            _logic.DataChanged += OnDataChanged;
         }
 
         /// <summary>
-        /// Обработчик добавления телефона
+        /// Преобразование Model в DTO.
         /// </summary>
-        private void OnAddPhone()
+        private static PhoneDto ToDto(Phone phone)
         {
-            var form = new AddEditForm();
-            if (form.ShowDialog() == System.Windows.Forms.DialogResult.OK)
-            {
-                _logic.AddPhone(form.Brand, form.Model, form.Year, form.PhoneColor, form.Price, form.Memory, form.Availability);
-                _view.ShowMessage("Телефон добавлен!");
-                OnRefresh();
-            }
-        }
-
-        /// <summary>
-        /// Обработчик удаления телефона
-        /// </summary>
-        /// <param name="id">ID телефона</param>
-        private void OnDeletePhone(int id)
-        {
-            _logic.DeletePhone(id);
-            _view.ShowMessage("Телефон удален!");
-            OnRefresh();
-        }
-
-        /// <summary>
-        /// Обработчик обновления списка (перерисовка)
-        /// </summary>
-        private void OnRefresh()
-        {
-            var phones = _logic.AllPhone();
-            var dtos = phones.Select(p => new PhoneDto()
-            {
-                Id = p.Id,
-                Brand = p.Brand,
-                Model = p.Model,
-                Year = p.Year,
-                Color = p.Color,
-                Memory = p.Memory,
-                Price = p.Price,
-                Availability = p.Availability
-            }).ToList();
-            _view.ShowPhones(dtos);
-        }
-
-        /// <summary>
-        /// Обработчик изменения данных в бизнес-логике.
-        /// </summary>
-        private void OnDataChanged(List<Phone> phones)
-        {
-            var dtos = phones.Select(p => new PhoneDto()
-            {
-                Id = p.Id,
-                Brand = p.Brand,
-                Model = p.Model,
-                Year = p.Year,
-                Color = p.Color,
-                Memory = p.Memory,
-                Price = p.Price,
-                Availability = p.Availability
-            }).ToList();
-
-            _view.ShowPhones(dtos);
-        }
-
-        /// <summary>
-        /// Обработчик поиска по ID
-        /// </summary>
-        /// <param name="id">ID телефона</param>
-        private void OnFindPhone(int id)
-        {
-            var phone = _logic.PhoneId(id);
-            if (phone != null) _view.ShowMessage(phone.ToString());
-            else _view.ShowMessage("Телефон не найден!");
-        }
-
-        /// <summary>
-        /// Обработчик редактирования телефона
-        /// </summary>
-        /// <param name="id">ID телефона</param>
-        private void OnEditPhone(int id)
-        {
-            var phone = _logic.PhoneId(id);
-            if (phone == null) { _view.ShowMessage("Телефон не найден!"); return; }
-
-            var dto = new PhoneDto()
+            return new PhoneDto
             {
                 Id = phone.Id,
                 Brand = phone.Brand,
@@ -130,45 +50,274 @@ namespace Presenter
                 Price = phone.Price,
                 Availability = phone.Availability
             };
-            var form = new AddEditForm(dto);
-            if (form.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        }
+
+        /// <summary>
+        /// Запрос данных для добавления у представления.
+        /// </summary>
+        private void OnAddPhone()
+        {
+            try
             {
-                _logic.UpdatePhone(id, form.Brand, form.Model, form.Year, form.PhoneColor, form.Price, form.Memory, form.Availability);
-                _view.ShowMessage("Телефон обновлён!");
-                OnRefresh();
+                _view.RequestAddPhone();
+            }
+            catch (Exception ex)
+            {
+                _view.ShowMessage($"Ошибка ввода данных: {ex.Message}");
             }
         }
 
         /// <summary>
-        /// Обработчик группировки по памяти
+        /// Добавление полученных от представления данных.
+        /// </summary>
+        private void OnAddPhoneRequested(PhoneDto phone)
+        {
+            if (phone == null)
+            {
+                _view.ShowMessage("Данные телефона отсутствуют.");
+                return;
+            }
+
+            try
+            {
+                _logic.AddPhone(
+                    phone.Brand,
+                    phone.Model,
+                    phone.Year,
+                    phone.Color,
+                    phone.Price,
+                    phone.Memory,
+                    phone.Availability);
+
+                _view.ShowMessage("Телефон успешно добавлен!");
+                OnRefresh();
+            }
+            catch (Exception ex)
+            {
+                _view.ShowMessage($"Ошибка добавления: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Удаление телефона.
+        /// </summary>
+        private void OnDeletePhone(int id)
+        {
+            if (id <= 0)
+            {
+                _view.ShowMessage("ID должен быть положительным числом.");
+                return;
+            }
+
+            try
+            {
+                bool result = _logic.DeletePhone(id);
+
+                if (!result)
+                {
+                    _view.ShowMessage("Телефон не найден или не удалён.");
+                    return;
+                }
+
+                _view.ShowMessage("Телефон успешно удалён!");
+                OnRefresh();
+            }
+            catch (Exception ex)
+            {
+                _view.ShowMessage($"Ошибка удаления: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Получение и отображение списка телефонов.
+        /// </summary>
+        private void OnRefresh()
+        {
+            try
+            {
+                var phones = _logic.AllPhone();
+
+                if (phones == null)
+                {
+                    _view.ShowMessage("Не удалось получить список телефонов.");
+                    return;
+                }
+
+                _view.ShowPhones(phones.Select(ToDto).ToList());
+            }
+            catch (Exception ex)
+            {
+                _view.ShowMessage($"Ошибка загрузки списка: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Поиск телефона по ID.
+        /// </summary>
+        private void OnFindPhone(int id)
+        {
+            if (id <= 0)
+            {
+                _view.ShowMessage("ID должен быть положительным числом.");
+                return;
+            }
+
+            try
+            {
+                var phone = _logic.PhoneId(id);
+
+                if (phone == null)
+                {
+                    _view.ShowMessage("Телефон не найден.");
+                    return;
+                }
+
+                _view.ShowPhones(new[] { ToDto(phone) });
+            }
+            catch (Exception ex)
+            {
+                _view.ShowMessage($"Ошибка поиска: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Получение телефона и запрос новых данных у представления.
+        /// </summary>
+        private void OnEditPhone(int id)
+        {
+            if (id <= 0)
+            {
+                _view.ShowMessage("ID должен быть положительным числом.");
+                return;
+            }
+
+            try
+            {
+                var phone = _logic.PhoneId(id);
+
+                if (phone == null)
+                {
+                    _view.ShowMessage("Телефон не найден.");
+                    return;
+                }
+
+                _view.RequestEditPhone(ToDto(phone));
+            }
+            catch (Exception ex)
+            {
+                _view.ShowMessage($"Ошибка получения телефона: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Сохранение полученных от представления изменений.
+        /// </summary>
+        private void OnEditPhoneRequested(PhoneDto phone)
+        {
+            if (phone == null || phone.Id <= 0)
+            {
+                _view.ShowMessage("Некорректные данные телефона.");
+                return;
+            }
+
+            try
+            {
+                bool result = _logic.UpdatePhone(
+                    phone.Id,
+                    phone.Brand,
+                    phone.Model,
+                    phone.Year,
+                    phone.Color,
+                    phone.Price,
+                    phone.Memory,
+                    phone.Availability);
+
+                if (!result)
+                {
+                    _view.ShowMessage("Не удалось обновить телефон.");
+                    return;
+                }
+
+                _view.ShowMessage("Телефон успешно обновлён!");
+                OnRefresh();
+            }
+            catch (Exception ex)
+            {
+                _view.ShowMessage($"Ошибка редактирования: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Группировка телефонов по памяти.
         /// </summary>
         private void OnGroupMemory()
         {
-            var groups = _logic.GroupMemory();
-            string message = "Группировка по памяти:\n";
-            foreach (var group in groups)
+            try
             {
-                message += $"\n{group.Key} ГБ:\n";
-                foreach (var p in group.Value) message += $"  - {p.Brand} {p.Model}\n";
+                var groups = _logic.GroupMemory();
+
+                if (groups == null || groups.Count == 0)
+                {
+                    _view.ShowMessage("Нет телефонов для группировки.");
+                    return;
+                }
+
+                string message = "Группировка по памяти:\n";
+
+                foreach (var group in groups.OrderBy(g => g.Key))
+                {
+                    message += $"\n{group.Key} ГБ:\n";
+
+                    foreach (var phone in group.Value)
+                    {
+                        message += $"  - {phone.Brand} {phone.Model}\n";
+                    }
+                }
+
+                _view.ShowMessage(message);
             }
-            _view.ShowMessage(message);
+            catch (Exception ex)
+            {
+                _view.ShowMessage($"Ошибка группировки: {ex.Message}");
+            }
         }
 
         /// <summary>
-        /// Обработчик топ-N самых дорогих
+        /// Топ самых дорогих телефонов.
         /// </summary>
-        /// <param name="count">Количество телефонов</param>
         private void OnTopExpensive(int count)
         {
-            var top = _logic.ExpensivePhones(count);
-            string message = $"Топ-{count} дорогих:\n";
-            int place = 1;
-            foreach (var p in top)
+            if (count <= 0)
             {
-                message += $"{place}. {p.Brand} {p.Model} - {p.Price} руб.\n";
-                place++;
+                _view.ShowMessage("Количество должно быть больше нуля.");
+                return;
             }
-            _view.ShowMessage(message);
+
+            try
+            {
+                var phones = _logic.ExpensivePhones(count);
+
+                if (phones == null || phones.Count == 0)
+                {
+                    _view.ShowMessage("Телефоны не найдены.");
+                    return;
+                }
+
+                string message = $"Топ-{count} дорогих телефонов:\n";
+
+                for (int i = 0; i < phones.Count; i++)
+                {
+                    message +=
+                        $"{i + 1}. {phones[i].Brand} {phones[i].Model} " +
+                        $"- {phones[i].Price} руб.\n";
+                }
+
+                _view.ShowMessage(message);
+            }
+            catch (Exception ex)
+            {
+                _view.ShowMessage($"Ошибка получения топа: {ex.Message}");
+            }
         }
     }
 }

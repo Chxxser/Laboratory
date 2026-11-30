@@ -2,6 +2,7 @@
 using Shared;
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 
 namespace ConsoleApp
 {
@@ -62,11 +63,24 @@ namespace ConsoleApp
         public void ShowPhones(IEnumerable<PhoneDto> phones)
         {
             Console.WriteLine("\n--- Список телефонов ---");
-            if (phones == null) return;
-            foreach (var p in phones)
+
+            if (phones == null)
             {
-                Console.WriteLine($"{p.Id}. {p.Brand} {p.Model} ({p.Year}) - {p.Color}, {p.Memory} ГБ, {p.Price} руб. - {(p.Availability ? "В наличии" : "Нет в наличии")}");
+                Console.WriteLine("Не удалось получить список.");
+                return;
             }
+            bool hasPhones = false;
+            foreach (var phone in phones)
+            {
+                hasPhones = true;
+                Console.WriteLine(
+                    $"{phone.Id}. {phone.Brand} {phone.Model} " +
+                    $"({phone.Year}) - {phone.Color}, {phone.Memory} ГБ, " +
+                    $"{phone.Price} руб. - " +
+                    $"{(phone.Availability ? "В наличии" : "Нет в наличии")}");
+            }
+            if (!hasPhones)
+                Console.WriteLine("Телефонов пока нет.");
         }
 
         /// <summary>
@@ -96,32 +110,56 @@ namespace ConsoleApp
                 Console.WriteLine("7. Топ самых дорогих");
                 Console.WriteLine("0. Выход");
                 Console.Write("Ваш выбор: ");
-
-                var choice = Console.ReadLine();
+                string choice = Console.ReadLine();
                 switch (choice)
                 {
-                    case "1": AddPhoneClicked?.Invoke(); break;
-                    case "2": RefreshClicked?.Invoke(); break;
+                    case "1":
+                        AddPhoneClicked?.Invoke();
+                        break;
+                    case "2":
+                        RefreshClicked?.Invoke();
+                        break;
                     case "3":
-                        Console.Write("ID: ");
-                        if (int.TryParse(Console.ReadLine(), out int findId)) FindPhoneClicked?.Invoke(findId);
-                        break;
+                        {
+                            int id = ReadInt("Введите ID: ", 1);
+                            FindPhoneClicked?.Invoke(id);
+                            break;
+                        }
                     case "4":
-                        Console.Write("ID: ");
-                        if (int.TryParse(Console.ReadLine(), out int editId)) EditPhoneClicked?.Invoke(editId);
-                        break;
+                        {
+                            int id = ReadInt("Введите ID телефона: ", 1);
+                            EditPhoneClicked?.Invoke(id);
+                            break;
+                        }
                     case "5":
-                        Console.Write("ID: ");
-                        if (int.TryParse(Console.ReadLine(), out int delId)) DeletePhoneClicked?.Invoke(delId);
+                        {
+                            RefreshClicked?.Invoke();
+                            int id = ReadInt(
+                                "\nВведите ID телефона для удаления: ", 1);
+                            if (ReadYesNo("Вы действительно хотите удалить телефон?"))
+                                DeletePhoneClicked?.Invoke(id);
+                            else
+                                ShowMessage("Удаление отменено.");
+
+                            break;
+                        }
+                    case "6":
+                        GroupMemoryClicked?.Invoke();
                         break;
-                    case "6": GroupMemoryClicked?.Invoke(); break;
                     case "7":
-                        Console.Write("Сколько показать? ");
-                        if (int.TryParse(Console.ReadLine(), out int topCount)) TopExpensiveClicked?.Invoke(topCount);
+                        {
+                            int count = ReadInt(
+                                "Сколько телефонов показать? ", 1);
+                            TopExpensiveClicked?.Invoke(count);
+                            break;
+                        }
+                    case "0":
+                        return;
+                    default:
+                        ShowMessage("Неверный пункт меню.");
                         break;
-                    case "0": return;
                 }
-                Console.WriteLine("\nНажмите любую клавишу...");
+                Console.WriteLine("\nНажмите любую клавишу для продолжения...");
                 Console.ReadKey();
             }
         }
@@ -135,15 +173,17 @@ namespace ConsoleApp
         /// <returns>Введенное число</returns>
         private int ReadInt(string prompt, int min = int.MinValue, int max = int.MaxValue)
         {
-            int result;
             while (true)
             {
                 Console.Write(prompt);
                 string input = Console.ReadLine();
-                if (string.IsNullOrWhiteSpace(input)) { Console.WriteLine("Пустой ввод. Попробуйте снова."); continue; }
-                if (!int.TryParse(input, out result)) { Console.WriteLine("Введите целое число."); continue; }
-                if (result < min || result > max) { Console.WriteLine($"Число должно быть от {min} до {max}."); continue; }
-                return result;
+                if (int.TryParse(input, out int result) &&
+                    result >= min && result <= max)
+                {
+                    return result;
+                }
+                Console.WriteLine(
+                    $"Введите целое число от {min} до {max}.");
             }
         }
 
@@ -154,17 +194,36 @@ namespace ConsoleApp
         /// <param name="min">Минимальное значение</param>
         /// <param name="max">Максимальное значение</param>
         /// <returns>Введенное число</returns>
-        private decimal ReadDecimal(string prompt, decimal min = 0, decimal max = decimal.MaxValue)
+        private decimal ReadDecimal(string prompt, decimal min = 1)
         {
-            decimal result;
             while (true)
             {
                 Console.Write(prompt);
                 string input = Console.ReadLine();
-                if (string.IsNullOrWhiteSpace(input)) { Console.WriteLine("Пустой ввод. Попробуйте снова."); continue; }
-                if (!decimal.TryParse(input, out result)) { Console.WriteLine("Введите число."); continue; }
-                if (result < min || result > max) { Console.WriteLine($"Число должно быть от {min} до {max}."); continue; }
-                return result;
+
+                if (decimal.TryParse(
+                        input,
+                        NumberStyles.Number,
+                        CultureInfo.CurrentCulture,
+                        out decimal result) &&
+                    result >= min)
+                {
+                    return result;
+                }
+
+                // Дополнительно поддерживаем ввод через точку.
+                if (decimal.TryParse(
+                        input,
+                        NumberStyles.Number,
+                        CultureInfo.InvariantCulture,
+                        out result) &&
+                    result >= min)
+                {
+                    return result;
+                }
+
+                Console.WriteLine(
+                    $"Введите корректное число не меньше {min}.");
             }
         }
 
@@ -179,8 +238,11 @@ namespace ConsoleApp
             {
                 Console.Write(prompt);
                 string input = Console.ReadLine();
-                if (string.IsNullOrWhiteSpace(input)) { Console.WriteLine("Поле не может быть пустым."); continue; }
-                return input.Trim();
+
+                if (!string.IsNullOrWhiteSpace(input))
+                    return input.Trim();
+
+                Console.WriteLine("Поле не может быть пустым.");
             }
         }
 
@@ -194,10 +256,17 @@ namespace ConsoleApp
             while (true)
             {
                 Console.Write(prompt);
-                string input = Console.ReadLine()?.ToLower();
-                if (input == "да" || input == "д" || input == "yes" || input == "y") return true;
-                if (input == "нет" || input == "н" || input == "no" || input == "n") return false;
-                Console.WriteLine("Введите 'да' или 'нет'.");
+                string input = Console.ReadLine()?.Trim().ToLowerInvariant();
+
+                if (input == "да" || input == "д" ||
+                    input == "yes" || input == "y")
+                    return true;
+
+                if (input == "нет" || input == "н" ||
+                    input == "no" || input == "n")
+                    return false;
+
+                Console.WriteLine("Введите «да» или «нет».");
             }
         }
 
@@ -209,24 +278,19 @@ namespace ConsoleApp
             Console.Clear();
             Console.WriteLine("--- Добавление телефона ---");
 
-            string brand = ReadString("Бренд: ");
-            string model = ReadString("Модель: ");
-            int year = ReadInt("Год выпуска (2000-2026): ", 2000, 2026);
-            string color = ReadString("Цвет: ");
-            decimal price = ReadDecimal("Цена (руб, от 1): ", 1, 1_000_000);
-            int memory = ReadInt("Память (ГБ, от 4): ", 4, 2048);
-            bool avail = ReadYesNo("В наличии (да/нет): ");
-            var dto = new PhoneDto
+            var phone = new PhoneDto
             {
-                Brand = brand,
-                Model = model,
-                Year = year,
-                Color = color,
-                Price = price,
-                Memory = memory,
-                Availability = avail
+                Brand = ReadString("Бренд: "),
+                Model = ReadString("Модель: "),
+                Year = ReadInt(
+                    "Год выпуска: ", 2000, DateTime.Now.Year + 1),
+                Color = ReadString("Цвет: "),
+                Price = ReadDecimal("Цена (руб.): "),
+                Memory = ReadInt("Память (ГБ): ", 1, 2048),
+                Availability = ReadYesNo("В наличии (да/нет): ")
             };
-            AddPhoneRequested?.Invoke(dto);
+
+            AddPhoneRequested?.Invoke(phone);
         }
 
         /// <summary>
@@ -235,64 +299,36 @@ namespace ConsoleApp
         /// <param name="phone">Телефон для редактирования</param>
         public void RequestEditPhone(PhoneDto phone)
         {
+            if (phone == null)
+            {
+                ShowMessage("Телефон не найден.");
+                return;
+            }
+
             Console.Clear();
-            Console.WriteLine($"--- Редактирование телефона (ID {phone.Id}) ---");
-            Console.WriteLine("(Оставьте пустым, чтобы не менять)");
+            Console.WriteLine(
+                $"--- Редактирование телефона ID {phone.Id} ---");
 
-            Console.Write($"Бренд ({phone.Brand}): ");
-            string brand = Console.ReadLine();
-            if (string.IsNullOrWhiteSpace(brand)) brand = phone.Brand;
+            Console.WriteLine("Оставьте поле пустым, чтобы сохранить старое значение.");
 
-            Console.Write($"Модель ({phone.Model}): ");
-            string model = Console.ReadLine();
-            if (string.IsNullOrWhiteSpace(model)) model = phone.Model;
+            string brand = ReadOptionalString("Бренд", phone.Brand);
+            string model = ReadOptionalString("Модель", phone.Model);
 
-            int year = phone.Year;
-            while (true)
-            {
-                Console.Write($"Год ({phone.Year}): ");
-                string yearInput = Console.ReadLine();
-                if (string.IsNullOrWhiteSpace(yearInput)) break;
-                if (int.TryParse(yearInput, out year) && year >= 2000 && year <= 2026) break;
-                Console.WriteLine("Ошибка: год от 2000 до 2026.");
-            }
+            int year = ReadOptionalInt(
+                "Год", phone.Year, 2000, DateTime.Now.Year + 1);
 
-            Console.Write($"Цвет ({phone.Color}): ");
-            string color = Console.ReadLine();
-            if (string.IsNullOrWhiteSpace(color)) color = phone.Color;
+            string color = ReadOptionalString("Цвет", phone.Color);
 
-            decimal price = phone.Price;
-            while (true)
-            {
-                Console.Write($"Цена ({phone.Price}): ");
-                string priceInput = Console.ReadLine();
-                if (string.IsNullOrWhiteSpace(priceInput)) break;
-                if (decimal.TryParse(priceInput, out price) && price > 0) break;
-                Console.WriteLine("Ошибка: введите положительное число.");
-            }
+            decimal price = ReadOptionalDecimal(
+                "Цена", phone.Price, 1);
 
-            int memory = phone.Memory;
-            while (true)
-            {
-                Console.Write($"Память ({phone.Memory}): ");
-                string memoryInput = Console.ReadLine();
-                if (string.IsNullOrWhiteSpace(memoryInput)) break;
-                if (int.TryParse(memoryInput, out memory) && memory > 0) break;
-                Console.WriteLine("Ошибка: введите положительное число.");
-            }
+            int memory = ReadOptionalInt(
+                "Память (ГБ)", phone.Memory, 1, 2048);
 
-            bool avail = phone.Availability;
-            string availStatus = avail ? "да" : "нет";
-            while (true)
-            {
-                Console.Write($"В наличии ({availStatus}): ");
-                string availInput = Console.ReadLine()?.ToLower();
-                if (string.IsNullOrWhiteSpace(availInput)) break;
-                if (availInput == "да" || availInput == "д" || availInput == "yes" || availInput == "y") { avail = true; break; }
-                if (availInput == "нет" || availInput == "н" || availInput == "no" || availInput == "n") { avail = false; break; }
-                Console.WriteLine("Ошибка: введите 'да' или 'нет'.");
-            }
-            var dto = new PhoneDto
+            bool availability = ReadOptionalBool(
+                "В наличии", phone.Availability);
+
+            var editedPhone = new PhoneDto
             {
                 Id = phone.Id,
                 Brand = brand,
@@ -301,9 +337,92 @@ namespace ConsoleApp
                 Color = color,
                 Price = price,
                 Memory = memory,
-                Availability = avail
+                Availability = availability
             };
-            EditPhoneRequested?.Invoke(dto);
+
+            EditPhoneRequested?.Invoke(editedPhone);
+        }
+
+        private string ReadOptionalString(string name, string oldValue)
+        {
+            Console.Write($"{name} ({oldValue}): ");
+            string input = Console.ReadLine();
+
+            return string.IsNullOrWhiteSpace(input)
+                ? oldValue
+                : input.Trim();
+        }
+
+        private int ReadOptionalInt(
+            string name, int oldValue, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write($"{name} ({oldValue}): ");
+                string input = Console.ReadLine();
+
+                if (string.IsNullOrWhiteSpace(input))
+                    return oldValue;
+
+                if (int.TryParse(input, out int value) &&
+                    value >= min && value <= max)
+                    return value;
+
+                Console.WriteLine(
+                    $"Введите целое число от {min} до {max}.");
+            }
+        }
+
+        private decimal ReadOptionalDecimal(
+            string name, decimal oldValue, decimal min)
+        {
+            while (true)
+            {
+                Console.Write($"{name} ({oldValue}): ");
+                string input = Console.ReadLine();
+
+                if (string.IsNullOrWhiteSpace(input))
+                    return oldValue;
+
+                if (decimal.TryParse(
+                        input, NumberStyles.Number,
+                        CultureInfo.CurrentCulture, out decimal value) &&
+                    value >= min)
+                    return value;
+
+                if (decimal.TryParse(
+                        input, NumberStyles.Number,
+                        CultureInfo.InvariantCulture, out value) &&
+                    value >= min)
+                    return value;
+
+                Console.WriteLine("Введите корректное положительное число.");
+            }
+        }
+
+
+        private bool ReadOptionalBool(string name, bool oldValue)
+        {
+            string oldText = oldValue ? "да" : "нет";
+
+            while (true)
+            {
+                Console.Write($"{name} ({oldText}): ");
+                string input = Console.ReadLine()?.Trim().ToLowerInvariant();
+
+                if (string.IsNullOrWhiteSpace(input))
+                    return oldValue;
+
+                if (input == "да" || input == "д" ||
+                    input == "yes" || input == "y")
+                    return true;
+
+                if (input == "нет" || input == "н" ||
+                    input == "no" || input == "n")
+                    return false;
+
+                Console.WriteLine("Введите «да» или «нет».");
+            }
         }
     }
 }

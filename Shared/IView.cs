@@ -54,6 +54,16 @@ namespace Shared
         event Action<PhoneDto> EditPhoneRequested;
 
         /// <summary>
+        /// Запросить у представления данные нового телефона.
+        /// </summary>
+        void RequestAddPhone();
+
+        /// <summary>
+        /// Запросить у представления данные для редактирования.
+        /// </summary>
+        void RequestEditPhone(PhoneDto phone);
+
+        /// <summary>
         /// Отрисовать список телефонов в таблице
         /// </summary>
         /// <param name="phones">Список телефонов для отображения</param>
