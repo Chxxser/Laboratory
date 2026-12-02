@@ -80,7 +80,7 @@ namespace WinForms
         /// <summary>
         /// Построение интерфейса формы
         /// </summary>
-        private void BuildForm()
+        public void BuildForm()
         {
             this.Text = "Магазин телефонов 'У АШОТА НА ГОРБУШКЕ' (MVVM)";
             this.Size = new Size(1100, 700);
@@ -166,12 +166,12 @@ namespace WinForms
             Controls.Add(btnTopExpensive);
             Controls.Add(lblCount);
         }
-
-        private void BindViewModel()
+        /// <summary>
+        /// Привязывает таблицу формы к списку телефонов из модели представления и настраивает заголовки столбцов
+        /// </summary>
+        public void BindViewModel()
         {
-            // Привязываем DataGridView напрямую к BindingList<PhoneDto>
             gridPhones.DataSource = _viewModel.Phones;
-
             gridPhones.DataBindingComplete += (s, e) =>
             {
                 if (gridPhones.Columns["Id"] != null) gridPhones.Columns["Id"].HeaderText = "ID";
@@ -184,18 +184,26 @@ namespace WinForms
                 if (gridPhones.Columns["Availability"] != null) gridPhones.Columns["Availability"].HeaderText = "В наличии";
                 UpdateCountLabel();
             };
-
             _viewModel.Phones.ListChanged += (s, e) => UpdateCountLabel();
         }
-        private void UpdateCountLabel()
+        /// <summary>
+        /// Обновляет текст метки с общим количеством отображаемых телефонов
+        /// </summary>
+        public void UpdateCountLabel()
         {
             if (gridPhones.Visible)
                 lblCount.Text = $"Всего: {_viewModel.Phones.Count} телефонов";
             else
                 lblCount.Text = "";
         }
-
-        private Button CreateButton(string text, int x, int y)
+        /// <summary>
+        /// Создаёт и настраивает кнопку меню с единым визуальным оформлением
+        /// </summary>
+        /// <param name="text">Текст, отображаемый на кнопке</param>
+        /// <param name="x">Координата кнопки по горизонтали</param>
+        /// <param name="y">Координата кнопки по вертикали</param>
+        /// <returns>Настроенный экземпляр элемента управления</returns>
+        public Button CreateButton(string text, int x, int y)
         {
             Button btn = new Button
             {
@@ -212,19 +220,25 @@ namespace WinForms
             btn.FlatAppearance.BorderColor = Color.Black;
             return btn;
         }
-
-        private PhoneDto GetSelectedDto()
+        /// <summary>
+        /// Возвращает DTO-объект телефона, выбранного в данный момент в таблице
+        /// </summary>
+        /// <returns>Выбранный объект или null, если строка не выбрана</returns>
+        public PhoneDto GetSelectedDto()
         {
             if (gridPhones.SelectedRows.Count == 0) return null;
             return gridPhones.SelectedRows[0].DataBoundItem as PhoneDto;
         }
-
-        private void BtnAdd_Click(object sender, EventArgs e)
+        /// <summary>
+        /// Обрабатывает нажатие кнопки добавления нового телефона
+        /// </summary>
+        /// <param name="sender">Источник события</param>
+        /// <param name="e">Аргументы события нажатия</param>
+        public void BtnAdd_Click(object sender, EventArgs e)
         {
             using (var form = new AddEditForm())
             {
                 if (form.ShowDialog() != DialogResult.OK) return;
-
                 _viewModel.NewPhone = new PhoneDto
                 {
                     Brand = form.Brand,
@@ -235,13 +249,16 @@ namespace WinForms
                     Memory = form.Memory,
                     Availability = form.Availability
                 };
-
                 _viewModel.AddAction = true;
                 MessageBox.Show(_viewModel.Message);
             }
         }
-
-        private void BtnDelete_Click(object sender, EventArgs e)
+        /// <summary>
+        /// Обрабатывает нажатие кнопки удаления выбранного телефона с запросом подтверждения
+        /// </summary>
+        /// <param name="sender">Источник события</param>
+        /// <param name="e">Аргументы события нажатия</param>
+        public void BtnDelete_Click(object sender, EventArgs e)
         {
             var selected = GetSelectedDto();
             if (selected == null)
@@ -249,7 +266,6 @@ namespace WinForms
                 MessageBox.Show("Сначала выберите телефон.");
                 return;
             }
-
             if (MessageBox.Show(
                 "Вы действительно хотите удалить телефон?",
                 "Подтверждение удаления",
@@ -261,8 +277,12 @@ namespace WinForms
                 MessageBox.Show(_viewModel.Message);
             }
         }
-
-        private void BtnFindById_Click(object sender, EventArgs e)
+        /// <summary>
+        /// Обрабатывает нажатие кнопки поиска телефона по введённому идентификатору
+        /// </summary>
+        /// <param name="sender">Источник события</param>
+        /// <param name="e">Аргументы события нажатия</param>
+        public void BtnFindById_Click(object sender, EventArgs e)
         {
             string input = Microsoft.VisualBasic.Interaction.InputBox("Введите ID телефона:", "Поиск по ID", "");
             if (int.TryParse(input, out int id))
@@ -272,8 +292,12 @@ namespace WinForms
                 MessageBox.Show(_viewModel.Message);
             }
         }
-
-        private void BtnEdit_Click(object sender, EventArgs e)
+        /// <summary>
+        /// Обрабатывает нажатие кнопки редактирования выбранного в таблице телефона
+        /// </summary>
+        /// <param name="sender">Источник события</param>
+        /// <param name="e">Аргументы события нажатия</param>
+        public void BtnEdit_Click(object sender, EventArgs e)
         {
             var selected = GetSelectedDto();
             if (selected == null)
@@ -281,14 +305,11 @@ namespace WinForms
                 MessageBox.Show("Сначала выберите телефон.");
                 return;
             }
-
             _viewModel.SelectedPhone = selected;
             _viewModel.EditAction = true;
-
             using (var form = new AddEditForm(_viewModel.EditPhone))
             {
                 if (form.ShowDialog() != DialogResult.OK) return;
-
                 _viewModel.EditPhone.Brand = form.Brand;
                 _viewModel.EditPhone.Model = form.Model;
                 _viewModel.EditPhone.Year = form.Year;
@@ -296,19 +317,26 @@ namespace WinForms
                 _viewModel.EditPhone.Price = form.Price;
                 _viewModel.EditPhone.Memory = form.Memory;
                 _viewModel.EditPhone.Availability = form.Availability;
-
                 _viewModel.SaveEditAction = true;
                 MessageBox.Show(_viewModel.Message);
             }
         }
-
-        private void BtnGroupMemory_Click(object sender, EventArgs e)
+        /// <summary>
+        /// Обрабатывает нажатие кнопки группировки телефонов по объёму памяти
+        /// </summary>
+        /// <param name="sender">Источник события</param>
+        /// <param name="e">Аргументы события нажатия</param>
+        public void BtnGroupMemory_Click(object sender, EventArgs e)
         {
             _viewModel.GroupAction = true;
             MessageBox.Show(_viewModel.Message);
         }
-
-        private void BtnTopExpensive_Click(object sender, EventArgs e)
+        /// <summary>
+        /// Обрабатывает нажатие кнопки вывода списка самых дорогих телефонов
+        /// </summary>
+        /// <param name="sender">Источник события</param>
+        /// <param name="e">Аргументы события нажатия</param>
+        public void BtnTopExpensive_Click(object sender, EventArgs e)
         {
             string input = Microsoft.VisualBasic.Interaction.InputBox("Сколько показать?", "Топ дорогих", "3");
             if (int.TryParse(input, out int count))
@@ -318,7 +346,12 @@ namespace WinForms
                 MessageBox.Show(_viewModel.Message);
             }
         }
-        private void BtnToggleView_Click(object sender, EventArgs e)
+        /// <summary>
+        /// Переключает видимость таблицы со списком телефонов на главной форме
+        /// </summary>
+        /// <param name="sender">Источник события</param>
+        /// <param name="e">Аргументы события нажатия</param>
+        public void BtnToggleView_Click(object sender, EventArgs e)
         {
             if (!gridPhones.Visible)
             {

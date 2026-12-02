@@ -209,7 +209,13 @@ namespace Presenter
         /// Запрашивает у логики загрузку всех телефонов
         /// </summary>
         public void LoadPhones() => _logic.AllPhone();
-        private bool ValidatePhone(PhoneDto phone, out string error)
+        /// <summary>
+        /// Проверяет корректность заполнения полей объекта телефона перед сохранением
+        /// </summary>
+        /// <param name="phone">DTO-объект телефона, данные которого необходимо проверить</param>
+        /// <param name="error">Выходной параметр с текстом ошибки или пустой строкой при успешной проверке</param>
+        /// <returns>Значение true, если все поля телефона заполнены корректно; иначе false</returns>
+        public bool ValidatePhone(PhoneDto phone, out string error)
         {
             if (phone == null)
             {

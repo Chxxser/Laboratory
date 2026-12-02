@@ -8,9 +8,15 @@ using WinForms;
 
 namespace Starter
 {
+    /// <summary>
+    /// Главный класс запуска приложения
+    /// </summary>
     internal static class Program
     {
         [STAThread]
+        /// <summary>
+        /// Главная точка входа в приложение. Инициализирует DI-контейнер и запускает выбранное представление
+        /// </summary>
         static void Main()
         {
             IKernel kernel = new StandardKernel(new SimpleConfigModule());
