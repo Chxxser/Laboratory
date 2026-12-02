@@ -13,12 +13,11 @@ namespace Presenter
         [STAThread]
         static void Main()
         {
-            IKernel kernel =
-                new StandardKernel(new SimpleConfigModule());
-
+            IKernel kernel = new StandardKernel(new SimpleConfigModule());
             ILogic logic = kernel.Get<ILogic>();
+            ViewModelManager manager = new ViewModelManager(logic);
 
-            Console.WriteLine("Выберите представление:");
+            Console.WriteLine("Выберите представление (MVVM):");
             Console.WriteLine("1 — Консоль");
             Console.WriteLine("2 — WinForms");
             Console.WriteLine("3 — WPF");
@@ -30,11 +29,8 @@ namespace Presenter
             {
                 case "1":
                     {
-                        ConsoleView view = new ConsoleView();
-
-                        PhonePresenter presenter =
-                            new PhonePresenter(view, logic);
-
+                        PhoneViewModel vm = manager.CreatePhoneViewModel();
+                        ConsoleView view = new ConsoleView(vm);
                         view.Run();
                         break;
                     }
@@ -44,25 +40,16 @@ namespace Presenter
                         Application.EnableVisualStyles();
                         Application.SetCompatibleTextRenderingDefault(false);
 
-                        MainForm view = new MainForm();
-
-                        PhonePresenter presenter =
-                            new PhonePresenter(view, logic);
-
+                        PhoneViewModel vm = manager.CreatePhoneViewModel();
+                        MainForm view = new MainForm(vm);
                         Application.Run(view);
                         break;
                     }
 
                 case "3":
                     {
-                        System.Windows.Application application =
-                            new System.Windows.Application();
-
-                        ViewModelManager manager =
-                            new ViewModelManager(logic);
-
+                        System.Windows.Application application = new System.Windows.Application();
                         manager.ShowPhones();
-
                         application.Run();
                         break;
                     }

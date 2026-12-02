@@ -13,12 +13,25 @@ namespace WPF
     /// </summary>
     public class ViewManager
     {
-        public void Show<TView, TViewModel>(TViewModel viewModel)
-            where TView : global::WPF.View, new()
+        private readonly Dictionary<Type, Func<View>> _viewFactories = new Dictionary<Type, Func<View>>();
+
+        public void Register<TViewModel, TView>(Func<TView> factory)
+            where TView : View
         {
-            TView view = new TView();
-            view.DataContext = viewModel;
-            view.Show();
+            _viewFactories[typeof(TViewModel)] = factory;
+        }
+        public void Show<TViewModel>(TViewModel viewModel)
+        {
+            if (_viewFactories.TryGetValue(typeof(TViewModel), out Func<View> factory))
+            {
+                View view = factory();
+                view.DataContext = viewModel;
+                view.Show();
+            }
+            else
+            {
+                throw new InvalidOperationException($"Не зарегистрировано представление для {typeof(TViewModel).Name}");
+            }
         }
     }
 }

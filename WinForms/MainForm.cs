@@ -1,16 +1,18 @@
 ﻿using System;
-using System.Collections.Generic;
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
+using Presenter;
 using Shared;
 
 namespace WinForms
 {
     /// <summary>
-    /// Главная форма приложения (реализация View)
+    /// Главная форма приложения WinForms (MVVM через PhoneViewModel)
     /// </summary>
-    public class MainForm : Form, IView
+    public class MainForm : Form
     {
+        private readonly PhoneViewModel _viewModel;
         /// <summary>
         /// Таблица для отображения телефонов
         /// </summary>
@@ -65,58 +67,14 @@ namespace WinForms
         /// Подсказка для пользователя
         /// </summary>
         public Label lblHint;
-
-        /// <summary>
-        /// Событие: нажата кнопка "Добавить"
-        /// </summary>
-        public event Action AddPhoneClicked;
-
-        /// <summary>
-        /// Событие: нажата кнопка "Удалить" (передает ID)
-        /// </summary>
-        public event Action<int> DeletePhoneClicked;
-
-        /// <summary>
-        /// Событие: нажата кнопка "Обновить"
-        /// </summary>
-        public event Action RefreshClicked;
-
-        /// <summary>
-        /// Событие: нажата кнопка "Найти по ID" (передает ID)
-        /// </summary>
-        public event Action<int> FindPhoneClicked;
-
-        /// <summary>
-        /// Событие: нажата кнопка "Редактировать" (передает ID)
-        /// </summary>
-        public event Action<int> EditPhoneClicked;
-
-        /// <summary>
-        /// Событие: нажата кнопка "Группировка по памяти"
-        /// </summary>
-        public event Action GroupMemoryClicked;
-
-        /// <summary>
-        /// Событие: нажата кнопка "Топ дорогих" (передает количество)
-        /// </summary>
-        public event Action<int> TopExpensiveClicked;
-
-        /// <summary>
-        /// Событие: запрошены данные для добавления телефона это для консоли
-        /// </summary>
-        public event Action<PhoneDto> AddPhoneRequested;
-
-        /// <summary>
-        /// Событие: запрошены данные для редактирования телефона. это для консоли
-        /// </summary>
-        public event Action<PhoneDto> EditPhoneRequested;
-
         /// <summary>
         /// Конструктор главной формы
         /// </summary>
-        public MainForm()
+        public MainForm(PhoneViewModel viewModel)
         {
+            _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
             BuildForm();
+            BindViewModel();
         }
 
         /// <summary>
@@ -124,41 +82,47 @@ namespace WinForms
         /// </summary>
         private void BuildForm()
         {
-            this.Text = "Магазин телефонов 'У АШОТА НА ГОРБУШКЕ'";
+            this.Text = "Магазин телефонов 'У АШОТА НА ГОРБУШКЕ' (MVVM)";
             this.Size = new Size(1100, 700);
             this.StartPosition = FormStartPosition.CenterScreen;
             this.BackColor = Color.White;
 
-            lblTitle = new Label();
-            lblTitle.Text = "Список телефонов";
-            lblTitle.Font = new Font("Arial", 16, FontStyle.Bold);
-            lblTitle.Location = new Point(20, 20);
-            lblTitle.AutoSize = true;
-            lblTitle.ForeColor = Color.Black;
-            lblTitle.Visible = false;
+            lblTitle = new Label
+            {
+                Text = "Список телефонов",
+                Font = new Font("Arial", 16, FontStyle.Bold),
+                Location = new Point(20, 20),
+                AutoSize = true,
+                ForeColor = Color.Black,
+                Visible = false
+            };
 
-            gridPhones = new DataGridView();
-            gridPhones.Location = new Point(20, 60);
-            gridPhones.Size = new Size(780, 520);
-            gridPhones.Font = new Font("Arial", 10);
-            gridPhones.BackgroundColor = Color.White;
-            gridPhones.BorderStyle = BorderStyle.FixedSingle;
-            gridPhones.AllowUserToAddRows = false;
-            gridPhones.AllowUserToDeleteRows = false;
-            gridPhones.ReadOnly = true;
-            gridPhones.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            gridPhones.MultiSelect = false;
-            gridPhones.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            gridPhones.RowHeadersVisible = false;
-            gridPhones.Visible = false;
+            gridPhones = new DataGridView
+            {
+                Location = new Point(20, 60),
+                Size = new Size(780, 520),
+                Font = new Font("Arial", 10),
+                BackgroundColor = Color.White,
+                BorderStyle = BorderStyle.FixedSingle,
+                AllowUserToAddRows = false,
+                AllowUserToDeleteRows = false,
+                ReadOnly = true,
+                SelectionMode = DataGridViewSelectionMode.FullRowSelect,
+                MultiSelect = false,
+                AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
+                RowHeadersVisible = false,
+                Visible = false
+            };
 
-            lblHint = new Label();
-            lblHint.Text = "Нажмите «Показать все», чтобы увидеть список телефонов";
-            lblHint.Font = new Font("Arial", 14, FontStyle.Italic);
-            lblHint.Location = new Point(160, 280);
-            lblHint.Size = new Size(500, 80);
-            lblHint.TextAlign = ContentAlignment.MiddleCenter;
-            lblHint.ForeColor = Color.Gray;
+            lblHint = new Label
+            {
+                Text = "Нажмите «Показать все», чтобы увидеть список телефонов",
+                Font = new Font("Arial", 14, FontStyle.Italic),
+                Location = new Point(160, 280),
+                Size = new Size(500, 80),
+                TextAlign = ContentAlignment.MiddleCenter,
+                ForeColor = Color.Gray
+            };
 
             btnAdd = CreateButton("Добавить", 820, 60);
             btnAdd.Click += BtnAdd_Click;
@@ -181,12 +145,14 @@ namespace WinForms
             btnTopExpensive = CreateButton("Топ дорогих", 820, 355);
             btnTopExpensive.Click += BtnTopExpensive_Click;
 
-            lblCount = new Label();
-            lblCount.Text = "";
-            lblCount.Font = new Font("Arial", 10, FontStyle.Italic);
-            lblCount.Location = new Point(20, 590);
-            lblCount.AutoSize = true;
-            lblCount.ForeColor = Color.Gray;
+            lblCount = new Label
+            {
+                Text = "",
+                Font = new Font("Arial", 10, FontStyle.Italic),
+                Location = new Point(20, 590),
+                AutoSize = true,
+                ForeColor = Color.Gray
+            };
 
             Controls.Add(lblHint);
             Controls.Add(lblTitle);
@@ -201,97 +167,88 @@ namespace WinForms
             Controls.Add(lblCount);
         }
 
-        /// <summary>
-        /// Создание кнопки с заданными параметрами
-        /// </summary>
-        /// <param name="text">Текст кнопки</param>
-        /// <param name="x">Координата X</param>
-        /// <param name="y">Координата Y</param>
-        /// <returns>Созданная кнопка</returns>
+        private void BindViewModel()
+        {
+            // Привязываем DataGridView напрямую к BindingList<PhoneDto>
+            gridPhones.DataSource = _viewModel.Phones;
+
+            gridPhones.DataBindingComplete += (s, e) =>
+            {
+                if (gridPhones.Columns["Id"] != null) gridPhones.Columns["Id"].HeaderText = "ID";
+                if (gridPhones.Columns["Brand"] != null) gridPhones.Columns["Brand"].HeaderText = "Бренд";
+                if (gridPhones.Columns["Model"] != null) gridPhones.Columns["Model"].HeaderText = "Модель";
+                if (gridPhones.Columns["Year"] != null) gridPhones.Columns["Year"].HeaderText = "Год";
+                if (gridPhones.Columns["Color"] != null) gridPhones.Columns["Color"].HeaderText = "Цвет";
+                if (gridPhones.Columns["Memory"] != null) gridPhones.Columns["Memory"].HeaderText = "Память (ГБ)";
+                if (gridPhones.Columns["Price"] != null) gridPhones.Columns["Price"].HeaderText = "Цена (руб)";
+                if (gridPhones.Columns["Availability"] != null) gridPhones.Columns["Availability"].HeaderText = "В наличии";
+                UpdateCountLabel();
+            };
+
+            _viewModel.Phones.ListChanged += (s, e) => UpdateCountLabel();
+        }
+        private void UpdateCountLabel()
+        {
+            if (gridPhones.Visible)
+                lblCount.Text = $"Всего: {_viewModel.Phones.Count} телефонов";
+            else
+                lblCount.Text = "";
+        }
+
         private Button CreateButton(string text, int x, int y)
         {
-            Button btn = new Button();
-            btn.Text = text;
-            btn.Location = new Point(x, y);
-            btn.Size = new Size(240, 38);
-            btn.Font = new Font("Arial", 10, FontStyle.Bold);
-            btn.BackColor = Color.White;
-            btn.ForeColor = Color.Black;
-            btn.FlatStyle = FlatStyle.Flat;
-            btn.Cursor = Cursors.Hand;
+            Button btn = new Button
+            {
+                Text = text,
+                Location = new Point(x, y),
+                Size = new Size(240, 38),
+                Font = new Font("Arial", 10, FontStyle.Bold),
+                BackColor = Color.White,
+                ForeColor = Color.Black,
+                FlatStyle = FlatStyle.Flat,
+                Cursor = Cursors.Hand
+            };
             btn.FlatAppearance.BorderSize = 1;
             btn.FlatAppearance.BorderColor = Color.Black;
             return btn;
         }
 
-        /// <summary>
-        /// Отрисовка списка телефонов в таблице
-        /// </summary>
-        /// <param name="phones">Список телефонов для отображения</param>
-        public void ShowPhones(IEnumerable<PhoneDto> phones)
+        private PhoneDto GetSelectedDto()
         {
-            gridPhones.Rows.Clear();
-            gridPhones.Columns.Clear();
-
-            gridPhones.Columns.Add("Id", "ID");
-            gridPhones.Columns.Add("Brand", "Бренд");
-            gridPhones.Columns.Add("Model", "Модель");
-            gridPhones.Columns.Add("Year", "Год");
-            gridPhones.Columns.Add("Color", "Цвет");
-            gridPhones.Columns.Add("Memory", "Память (ГБ)");
-            gridPhones.Columns.Add("Price", "Цена (руб)");
-            gridPhones.Columns.Add("Availability", "Наличие");
-
-            foreach (var phone in phones)
-            {
-                gridPhones.Rows.Add(
-                    phone.Id,
-                    phone.Brand,
-                    phone.Model,
-                    phone.Year,
-                    phone.Color,
-                    phone.Memory,
-                    phone.Price,
-                    phone.Availability ? "В наличии" : "Нет в наличии"
-                );
-            }
-            lblCount.Text = "Всего: " + gridPhones.Rows.Count + " телефонов";
+            if (gridPhones.SelectedRows.Count == 0) return null;
+            return gridPhones.SelectedRows[0].DataBoundItem as PhoneDto;
         }
 
-        /// <summary>
-        /// Показ всплывающего сообщения
-        /// </summary>
-        /// <param name="message">Текст сообщения</param>
-        public void ShowMessage(string message)
-        {
-            MessageBox.Show(message);
-        }
-
-        /// <summary>
-        /// Обработчик нажатия кнопки "Добавить"
-        /// </summary>
-        /// <param name="sender">Кнопка вызов события</param>
-        /// <param name="e">Параметры события</param>
         private void BtnAdd_Click(object sender, EventArgs e)
         {
-            AddPhoneClicked?.Invoke();
+            using (var form = new AddEditForm())
+            {
+                if (form.ShowDialog() != DialogResult.OK) return;
+
+                _viewModel.NewPhone = new PhoneDto
+                {
+                    Brand = form.Brand,
+                    Model = form.Model,
+                    Year = form.Year,
+                    Color = form.PhoneColor,
+                    Price = form.Price,
+                    Memory = form.Memory,
+                    Availability = form.Availability
+                };
+
+                _viewModel.AddAction = true;
+                MessageBox.Show(_viewModel.Message);
+            }
         }
 
-        /// <summary>
-        /// Обработчик нажатия кнопки "Удалить"
-        /// </summary>
-        /// <param name="sender">Кнопка вызов события</param>
-        /// <param name="e">Параметры события</param>
         private void BtnDelete_Click(object sender, EventArgs e)
         {
-            if (gridPhones.SelectedRows.Count == 0)
+            var selected = GetSelectedDto();
+            if (selected == null)
             {
-                ShowMessage("Сначала выберите телефон.");
+                MessageBox.Show("Сначала выберите телефон.");
                 return;
             }
-
-            int id = Convert.ToInt32(
-                gridPhones.SelectedRows[0].Cells["Id"].Value);
 
             if (MessageBox.Show(
                 "Вы действительно хотите удалить телефон?",
@@ -299,72 +256,78 @@ namespace WinForms
                 MessageBoxButtons.YesNo,
                 MessageBoxIcon.Question) == DialogResult.Yes)
             {
-                DeletePhoneClicked?.Invoke(id);
+                _viewModel.SelectedPhone = selected;
+                _viewModel.DeleteAction = true;
+                MessageBox.Show(_viewModel.Message);
             }
         }
 
-        /// <summary>
-        /// Обработчик нажатия кнопки "Найти по ID"
-        /// </summary>
-        /// <param name="sender">Кнопка вызов события</param>
-        /// <param name="e">Параметры события</param>
         private void BtnFindById_Click(object sender, EventArgs e)
         {
             string input = Microsoft.VisualBasic.Interaction.InputBox("Введите ID телефона:", "Поиск по ID", "");
-            if (int.TryParse(input, out int id)) FindPhoneClicked?.Invoke(id);
+            if (int.TryParse(input, out int id))
+            {
+                _viewModel.SelectedId = id;
+                _viewModel.FindAction = true;
+                MessageBox.Show(_viewModel.Message);
+            }
         }
 
-        /// <summary>
-        /// Обработчик нажатия кнопки "Редактировать"
-        /// </summary>
-        /// <param name="sender">Кнопка вызов события</param>
-        /// <param name="e">Параметры события</param>
         private void BtnEdit_Click(object sender, EventArgs e)
         {
-            if (gridPhones.SelectedRows.Count == 0)
+            var selected = GetSelectedDto();
+            if (selected == null)
             {
-                ShowMessage("Сначала выберите телефон.");
+                MessageBox.Show("Сначала выберите телефон.");
                 return;
             }
 
-            int id = Convert.ToInt32(
-                gridPhones.SelectedRows[0].Cells["Id"].Value);
+            _viewModel.SelectedPhone = selected;
+            _viewModel.EditAction = true;
 
-            EditPhoneClicked?.Invoke(id);
+            using (var form = new AddEditForm(_viewModel.EditPhone))
+            {
+                if (form.ShowDialog() != DialogResult.OK) return;
+
+                _viewModel.EditPhone.Brand = form.Brand;
+                _viewModel.EditPhone.Model = form.Model;
+                _viewModel.EditPhone.Year = form.Year;
+                _viewModel.EditPhone.Color = form.PhoneColor;
+                _viewModel.EditPhone.Price = form.Price;
+                _viewModel.EditPhone.Memory = form.Memory;
+                _viewModel.EditPhone.Availability = form.Availability;
+
+                _viewModel.SaveEditAction = true;
+                MessageBox.Show(_viewModel.Message);
+            }
         }
 
-        /// <summary>
-        /// Обработчик нажатия кнопки "Группировка по памяти"
-        /// </summary>
-        /// <param name="sender">Кнопка вызов события</param>
-        /// <param name="e">Параметры события</param>
-        private void BtnGroupMemory_Click(object sender, EventArgs e) => GroupMemoryClicked?.Invoke();
+        private void BtnGroupMemory_Click(object sender, EventArgs e)
+        {
+            _viewModel.GroupAction = true;
+            MessageBox.Show(_viewModel.Message);
+        }
 
-        /// <summary>
-        /// Обработчик нажатия кнопки "Топ дорогих"
-        /// </summary>
-        /// <param name="sender">Кнопка вызов события</param>
-        /// <param name="e">Параметры события</param>
         private void BtnTopExpensive_Click(object sender, EventArgs e)
         {
             string input = Microsoft.VisualBasic.Interaction.InputBox("Сколько показать?", "Топ дорогих", "3");
-            if (int.TryParse(input, out int count)) TopExpensiveClicked?.Invoke(count);
+            if (int.TryParse(input, out int count))
+            {
+                _viewModel.TopCount = count;
+                _viewModel.TopAction = true;
+                MessageBox.Show(_viewModel.Message);
+            }
         }
-
-        /// <summary>
-        /// Обработчик нажатия кнопки "Показать все / Скрыть"
-        /// </summary>
-        /// <param name="sender">Кнопка вызов события</param>
-        /// <param name="e">Параметры события</param>
         private void BtnToggleView_Click(object sender, EventArgs e)
         {
-            if (gridPhones.Visible == false)
+            if (!gridPhones.Visible)
             {
+                _viewModel.LoadPhones();
                 gridPhones.Visible = true;
                 lblTitle.Visible = true;
                 lblHint.Visible = false;
                 btnToggleView.Text = "Скрыть";
-                RefreshClicked?.Invoke();
+                UpdateCountLabel();
             }
             else
             {
@@ -375,55 +338,5 @@ namespace WinForms
                 lblCount.Text = "";
             }
         }
-
-        public void RequestAddPhone()
-        {
-            using (var form = new AddEditForm())
-            {
-                if (form.ShowDialog() != DialogResult.OK)
-                    return;
-
-                var phone = new PhoneDto
-                {
-                    Brand = form.Brand,
-                    Model = form.Model,
-                    Year = form.Year,
-                    Color = form.PhoneColor,
-                    Price = form.Price,
-                    Memory = form.Memory,
-                    Availability = form.Availability
-                };
-
-                AddPhoneRequested?.Invoke(phone);
-            }
-        }
-
-        public void RequestEditPhone(PhoneDto phone)
-        {
-            if (phone == null)
-                return;
-
-            using (var form = new AddEditForm(phone))
-            {
-                if (form.ShowDialog() != DialogResult.OK)
-                    return;
-
-                var editedPhone = new PhoneDto
-                {
-                    Id = phone.Id,
-                    Brand = form.Brand,
-                    Model = form.Model,
-                    Year = form.Year,
-                    Color = form.PhoneColor,
-                    Price = form.Price,
-                    Memory = form.Memory,
-                    Availability = form.Availability
-                };
-
-                EditPhoneRequested?.Invoke(editedPhone);
-            }
-        }
-
-
     }
 }

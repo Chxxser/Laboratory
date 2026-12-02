@@ -1,5 +1,7 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel;
+using System.Linq;
 using Logic;
 using Model;
 using Shared;
@@ -85,7 +87,7 @@ namespace Presenter
         public bool AddAction
         {
             get => _addAction;
-            set { if (!value) return; AddPhone(); OnPropertyChanged(); }
+            set { if (!value) return; AddPhone(); _addAction = false; OnPropertyChanged(); }
         }
         /// <summary>
         /// Флаг срабатывания кнопки редактирования
@@ -97,7 +99,7 @@ namespace Presenter
         public bool EditAction
         {
             get => _editAction;
-            set { if (!value) return; EditSelectedPhone(); OnPropertyChanged(); }
+            set { if (!value) return; EditSelectedPhone(); _editAction = false; OnPropertyChanged(); }
         }
         /// <summary>
         /// Флаг срабатывания кнопки сохранения изменений
@@ -109,7 +111,7 @@ namespace Presenter
         public bool SaveEditAction
         {
             get => _saveEditAction;
-            set { if (!value) return; SaveEditedPhone(); OnPropertyChanged(); }
+            set { if (!value) return; SaveEditedPhone(); _saveEditAction = false; OnPropertyChanged(); }
         }
         /// <summary>
         /// Флаг срабатывания кнопки удаления
@@ -121,7 +123,7 @@ namespace Presenter
         public bool DeleteAction
         {
             get => _deleteAction;
-            set { if (!value) return; DeleteSelectedPhone(); OnPropertyChanged(); }
+            set { if (!value) return; DeleteSelectedPhone(); _deleteAction = false; OnPropertyChanged(); }
         }
         /// <summary>
         /// Флаг срабатывания кнопки поиска
@@ -133,19 +135,7 @@ namespace Presenter
         public bool FindAction
         {
             get => _findAction;
-            set { if (!value) return; FindPhone(); OnPropertyChanged(); }
-        }
-        /// <summary>
-        /// Флаг срабатывания кнопки обновления списка
-        /// </summary>
-        public bool _refreshAction;
-        /// <summary>
-        /// Флаг кнопки обновления (при установке в true вызывает LoadPhones)
-        /// </summary>
-        public bool RefreshAction
-        {
-            get => _refreshAction;
-            set { if (!value) return; LoadPhones(); OnPropertyChanged(); }
+            set { if (!value) return; FindPhone(); _findAction = false; OnPropertyChanged(); }
         }
         /// <summary>
         /// Флаг срабатывания кнопки группировки
@@ -157,7 +147,7 @@ namespace Presenter
         public bool GroupAction
         {
             get => _groupAction;
-            set { if (!value) return; GroupPhones(); OnPropertyChanged(); }
+            set { if (!value) return; GroupPhones(); _groupAction = false; OnPropertyChanged(); }
         }
         /// <summary>
         /// Флаг срабатывания кнопки топа дорогих
@@ -169,7 +159,7 @@ namespace Presenter
         public bool TopAction
         {
             get => _topAction;
-            set { if (!value) return; ShowTopExpensive(); OnPropertyChanged(); }
+            set { if (!value) return; ShowTopExpensive(); _topAction = false; OnPropertyChanged(); }
         }
         /// <summary>
         /// Конструктор: сохраняет логику, подписывается на изменения и загружает список
@@ -177,7 +167,7 @@ namespace Presenter
         /// <param name="logic">Бизнес логика</param>
         public PhoneViewModel(ILogic logic)
         {
-            _logic = logic;
+            _logic = logic ?? throw new ArgumentNullException(nameof(logic));
             Phones = new BindingList<PhoneDto>();
             _logic.DataChanged += OnDataChanged;
             LoadPhones();
@@ -208,61 +198,179 @@ namespace Presenter
         public void OnDataChanged(List<Phone> phones)
         {
             Phones.Clear();
+            if (phones == null) return;
+
             foreach (Phone phone in phones)
+            {
                 Phones.Add(ConvertToDto(phone));
+            }
         }
         /// <summary>
         /// Запрашивает у логики загрузку всех телефонов
         /// </summary>
         public void LoadPhones() => _logic.AllPhone();
+        private bool ValidatePhone(PhoneDto phone, out string error)
+        {
+            if (phone == null)
+            {
+                error = "Данные телефона не заполнены.";
+                return false;
+            }
+            if (string.IsNullOrWhiteSpace(phone.Brand))
+            {
+                error = "Ошибка: укажите бренд телефона!";
+                return false;
+            }
+            if (string.IsNullOrWhiteSpace(phone.Model))
+            {
+                error = "Ошибка: укажите модель телефона!";
+                return false;
+            }
+            int maxYear = DateTime.Now.Year + 1;
+            if (phone.Year < 2000 || phone.Year > maxYear)
+            {
+                error = $"Ошибка: год выпуска должен быть от 2000 до {maxYear}!";
+                return false;
+            }
+            if (string.IsNullOrWhiteSpace(phone.Color))
+            {
+                error = "Ошибка: укажите цвет телефона!";
+                return false;
+            }
+            if (phone.Memory <= 0 || phone.Memory > 2048)
+            {
+                error = "Ошибка: объем памяти должен быть от 1 до 2048 ГБ!";
+                return false;
+            }
+            if (phone.Price <= 0)
+            {
+                error = "Ошибка: цена должна быть больше нуля!";
+                return false;
+            }
+
+            error = string.Empty;
+            return true;
+        }
         /// <summary>
         /// Добавляет новый телефон из NewPhone и очищает форму
         /// </summary>
-        public void AddPhone()
+        public bool AddPhone()
         {
-            _logic.AddPhone(NewPhone.Brand, NewPhone.Model, NewPhone.Year,
-                            NewPhone.Color, NewPhone.Price, NewPhone.Memory, NewPhone.Availability);
+            if (!ValidatePhone(NewPhone, out string error))
+            {
+                Message = error;
+                return false;
+            }
+
+            _logic.AddPhone(
+                NewPhone.Brand.Trim(),
+                NewPhone.Model.Trim(),
+                NewPhone.Year,
+                NewPhone.Color.Trim(),
+                NewPhone.Price,
+                NewPhone.Memory,
+                NewPhone.Availability);
+
             NewPhone = new PhoneDto();
-            Message = "Телефон добавлен!";
+            Message = "Телефон успешно добавлен!";
+            return true;
         }
         /// <summary>
         /// Ищет телефон по SelectedId и выводит результат в Message
         /// </summary>
         public void FindPhone()
         {
+            if (SelectedId <= 0)
+            {
+                Message = "Введите корректный ID (больше 0)!";
+                return;
+            }
+
             Phone phone = _logic.PhoneId(SelectedId);
-            Message = phone == null ? "Телефон не найден!" : phone.ToString();
+            Message = phone == null ? $"Телефон с ID {SelectedId} не найден!" : phone.ToString();
         }
         /// <summary>
         /// Удаляет выбранный телефон
         /// </summary>
-        public void DeleteSelectedPhone()
+        public bool DeleteSelectedPhone()
         {
-            if (SelectedPhone == null) { Message = "Сначала выберите телефон!"; return; }
-            bool result = _logic.DeletePhone(SelectedPhone.Id);
-            Message = result ? "Телефон удалён!" : "Телефон не найден!";
+            int idToDelete = SelectedPhone != null ? SelectedPhone.Id : SelectedId;
+            if (idToDelete <= 0)
+            {
+                Message = "Сначала выберите телефон!";
+                return false;
+            }
+
+            bool result = _logic.DeletePhone(idToDelete);
+            if (result)
+            {
+                SelectedPhone = null;
+                Message = "Телефон успешно удалён!";
+                return true;
+            }
+
+            Message = "Телефон не найден!";
+            return false;
         }
         /// <summary>
         /// Загружает выбранный телефон в форму редактирования
         /// </summary>
-        public void EditSelectedPhone()
+        public bool EditSelectedPhone()
         {
-            if (SelectedPhone == null) { Message = "Сначала выберите телефон!"; return; }
-            Phone phone = _logic.PhoneId(SelectedPhone.Id);
-            if (phone == null) { Message = "Телефон не найден!"; return; }
+            int idToEdit = SelectedPhone != null ? SelectedPhone.Id : SelectedId;
+            if (idToEdit <= 0)
+            {
+                Message = "Сначала выберите телефон!";
+                return false;
+            }
+
+            Phone phone = _logic.PhoneId(idToEdit);
+            if (phone == null)
+            {
+                Message = "Телефон не найден!";
+                return false;
+            }
+
             EditPhone = ConvertToDto(phone);
-            Message = "Данные загружены. Измените их и нажмите «Сохранить».";
+            Message = "Данные загружены. Измените их и нажмите «Сохранить изменения».";
+            return true;
         }
         /// <summary>
         /// Сохраняет изменения редактируемого телефона через логику
         /// </summary>
-        public void SaveEditedPhone()
+        public bool SaveEditedPhone()
         {
-            if (EditPhone == null || EditPhone.Id == 0)
-            { Message = "Сначала выберите телефон и нажмите «Редактировать»!"; return; }
-            bool result = _logic.UpdatePhone(EditPhone.Id, EditPhone.Brand, EditPhone.Model,
-                EditPhone.Year, EditPhone.Color, EditPhone.Price, EditPhone.Memory, EditPhone.Availability);
-            Message = result ? "Телефон обновлён!" : "Не удалось обновить телефон!";
+            if (EditPhone == null || EditPhone.Id <= 0)
+            {
+                Message = "Сначала выберите телефон и загрузите его для редактирования!";
+                return false;
+            }
+
+            if (!ValidatePhone(EditPhone, out string error))
+            {
+                Message = error;
+                return false;
+            }
+
+            bool result = _logic.UpdatePhone(
+                EditPhone.Id,
+                EditPhone.Brand.Trim(),
+                EditPhone.Model.Trim(),
+                EditPhone.Year,
+                EditPhone.Color.Trim(),
+                EditPhone.Price,
+                EditPhone.Memory,
+                EditPhone.Availability);
+
+            if (result)
+            {
+                EditPhone = new PhoneDto();
+                Message = "Телефон успешно обновлён!";
+                return true;
+            }
+
+            Message = "Не удалось обновить телефон!";
+            return false;
         }
         /// <summary>
         /// Выполняет группировку телефонов по объёму памяти и выводит результат в Message
@@ -270,11 +378,19 @@ namespace Presenter
         public void GroupPhones()
         {
             var groups = _logic.GroupMemory();
+            if (groups == null || groups.Count == 0)
+            {
+                Message = "Нет телефонов для группировки.";
+                return;
+            }
             string result = "Группировка по памяти:\n";
-            foreach (var group in groups)
+            foreach (var group in groups.OrderBy(g => g.Key))
             {
                 result += $"\n{group.Key} ГБ:\n";
-                foreach (Phone phone in group.Value) result += $"  {phone.Brand} {phone.Model}\n";
+                foreach (Phone phone in group.Value)
+                {
+                    result += $"  - {phone.Brand} {phone.Model}\n";
+                }
             }
             Message = result;
         }
@@ -283,7 +399,17 @@ namespace Presenter
         /// </summary>
         public void ShowTopExpensive()
         {
+            if (TopCount <= 0)
+            {
+                Message = "Количество телефонов для топа должно быть больше 0!";
+                return;
+            }
             var phones = _logic.ExpensivePhones(TopCount);
+            if (phones == null || phones.Count == 0)
+            {
+                Message = "Телефоны не найдены.";
+                return;
+            }
             string result = $"Топ-{TopCount} дорогих телефонов:\n";
             int place = 1;
             foreach (Phone phone in phones)

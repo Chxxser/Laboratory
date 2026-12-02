@@ -1,6 +1,6 @@
-﻿
-using Logic;
+﻿using Logic;
 using WPF;
+using WPF.Windows;
 
 namespace Presenter
 {
@@ -17,14 +17,18 @@ namespace Presenter
         {
             _logic = logic;
             _viewManager = new ViewManager();
+            _viewManager.Register<PhoneViewModel, PhoneWindow>(() => new PhoneWindow());
+        }
+
+        public PhoneViewModel CreatePhoneViewModel()
+        {
+            return new PhoneViewModel(_logic);
         }
 
         public void ShowPhones()
         {
-            PhoneViewModel viewModel = new PhoneViewModel(_logic);
-
-            _viewManager.Show<WPF.Windows.PhoneWindow, PhoneViewModel>(
-                viewModel);
+            PhoneViewModel viewModel = CreatePhoneViewModel();
+            _viewManager.Show(viewModel);
         }
     }
 }

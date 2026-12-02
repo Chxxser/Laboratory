@@ -8,11 +8,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Console\Console.csproj" />
     <ProjectReference Include="..\Logic\Logic.csproj" />
     <ProjectReference Include="..\Model\Model.csproj" />
     <ProjectReference Include="..\Shared\Shared.csproj" />
-    <ProjectReference Include="..\WinForms\WinForms.csproj" />
     <ProjectReference Include="..\WPF\WPF.csproj" />
   </ItemGroup>
 
