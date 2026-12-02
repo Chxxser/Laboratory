@@ -1,12 +1,12 @@
-﻿
-using System;
+﻿using System;
 using System.Windows.Forms;
+using ConsoleApp;
 using Logic;
 using Ninject;
+using Presenter;
 using WinForms;
-using ConsoleApp;
 
-namespace Presenter
+namespace Starter
 {
     internal static class Program
     {

@@ -15,7 +15,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Model\Model.csproj" />
     <ProjectReference Include="..\Presenter\Presenter.csproj" />
     <ProjectReference Include="..\Shared\Shared.csproj" />
   </ItemGroup>
