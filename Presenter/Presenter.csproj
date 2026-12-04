@@ -11,7 +11,6 @@
     <ProjectReference Include="..\Logic\Logic.csproj" />
     <ProjectReference Include="..\Model\Model.csproj" />
     <ProjectReference Include="..\Shared\Shared.csproj" />
-    <ProjectReference Include="..\WPF\WPF.csproj" />
   </ItemGroup>
 
 </Project>

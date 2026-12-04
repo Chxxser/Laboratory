@@ -55,10 +55,15 @@ namespace Starter
                 case "3":
                     {
                         System.Windows.Application application = new System.Windows.Application();
-                        manager.ShowPhones();
+
+                       
+                        WPF.ViewManager viewManager = new WPF.ViewManager(manager);                    
+                        
                         application.Run();
                         break;
                     }
+
+
 
                 default:
                     Console.WriteLine("Неверный выбор.");

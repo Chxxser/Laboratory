@@ -1,48 +1,31 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-
-
+using Presenter;
+using WPF.Windows;
 
 namespace WPF
 {
     /// <summary>
-    /// Менеджер представлений для ViewModelFirst.
+    /// Менеджер представлений для подхода ViewModelFirst.
     /// </summary>
     public class ViewManager
     {
-        private readonly Dictionary<Type, Func<View>> _viewFactories = new Dictionary<Type, Func<View>>();
+        private readonly ViewModelManager _viewModelManager;
+
         /// <summary>
-        /// Регистрирует создания представления для указанного типа модели представления
+        /// Инициализирует менеджер представлений, создаёт модель представления и открывает главное окно.
         /// </summary>
-        /// <typeparam name="TViewModel">Тип модели представления</typeparam>
-        /// <typeparam name="TView">Тип представления</typeparam>
-        /// <param name="factory">Новый экземпляр представления</param>
-        public void Register<TViewModel, TView>(Func<TView> factory)
-            where TView : View
+        /// <param name="viewModelManager">Менеджер моделей представлений.</param>
+        public ViewManager(ViewModelManager viewModelManager)
         {
-            _viewFactories[typeof(TViewModel)] = factory;
-        }
-        /// <summary>
-        /// Создаёт представление для переданной модели представления
-        /// </summary>
-        /// <typeparam name="TViewModel">Тип передаваемой модели представления.</typeparam>
-        /// <param name="viewModel">Экземпляр модели представления для привязки к окну.</param>
-        public void Show<TViewModel>(TViewModel viewModel)
-        {
-            if (_viewFactories.TryGetValue(typeof(TViewModel), out Func<View> factory))
-            {
-                View view = factory();
-                view.DataContext = viewModel;
-                view.Show();
-            }
-            else
-            {
-                throw new InvalidOperationException($"Не зарегистрировано представление для {typeof(TViewModel).Name}");
-            }
+            _viewModelManager = viewModelManager ?? throw new ArgumentNullException(nameof(viewModelManager));
+
+            
+            PhoneViewModel vm = _viewModelManager.CreatePhoneViewModel();
+
+            
+            PhoneWindow window = new PhoneWindow();
+            window.DataContext = vm;
+            window.Show();
         }
     }
 }
-
