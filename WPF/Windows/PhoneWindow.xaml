@@ -35,8 +35,12 @@
             </DataGrid>
 
             <WrapPanel Margin="0,0,0,15">
+                <ToggleButton Content="Добавить"
+                              IsChecked="{Binding OpenAddWindowAction, Mode=TwoWay}"
+                              Margin="3" Padding="10"/>
+
                 <ToggleButton Content="Редактировать выбранный"
-                              IsChecked="{Binding EditAction, Mode=TwoWay}"
+                              IsChecked="{Binding OpenEditWindowAction, Mode=TwoWay}"
                               Margin="3" Padding="10"/>
 
                 <ToggleButton Content="Удалить выбранный"

@@ -425,5 +425,48 @@ namespace Presenter
             }
             Message = result;
         }
+        /// <summary>
+        /// Событие запроса на открытие окна добавления или редактирования телефона (передаёт PhoneDto или null).
+        /// </summary>
+        public event Action<PhoneDto> OpenAddEditRequested;
+
+        public bool _openAddWindowAction;
+        /// <summary>
+        /// Флаг открытия окна добавления нового телефона
+        /// </summary>
+        public bool OpenAddWindowAction
+        {
+            get => _openAddWindowAction;
+            set
+            {
+                if (!value) return;
+                OpenAddEditRequested?.Invoke(null);
+                _openAddWindowAction = false;
+                OnPropertyChanged();
+            }
+        }
+
+        public bool _openEditWindowAction;
+        /// <summary>
+        /// Флаг открытия окна редактирования выбранного телефона
+        /// </summary>
+        public bool OpenEditWindowAction
+        {
+            get => _openEditWindowAction;
+            set
+            {
+                if (!value) return;
+                if (SelectedPhone == null)
+                {
+                    Message = "Сначала выберите телефон в таблице!";
+                }
+                else
+                {
+                    OpenAddEditRequested?.Invoke(SelectedPhone);
+                }
+                _openEditWindowAction = false;
+                OnPropertyChanged();
+            }
+        }
     }
 }

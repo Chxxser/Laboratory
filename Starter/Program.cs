@@ -55,10 +55,8 @@ namespace Starter
                 case "3":
                     {
                         System.Windows.Application application = new System.Windows.Application();
-
-                       
-                        WPF.ViewManager viewManager = new WPF.ViewManager(manager);                    
-                        
+                        WPF.ViewManager viewManager = new WPF.ViewManager(manager);
+                        manager.CreatePhoneViewModel();
                         application.Run();
                         break;
                     }
